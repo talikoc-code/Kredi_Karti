@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Harcama Limiti Takibi</title>
+<meta name="description" content="Kredi kartı günlük ve kümülatif harcama limiti takibi">
+<meta name="theme-color" content="#C9A227">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Harcama Limiti">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root {
+    --bg: #12151B;
+    --card: #1A1F27;
+    --line: #262C36;
+    --text: #E9EBEF;
+    --muted: #7A8496;
+    --muted2: #5B6472;
+    --teal: #5EB1AE;
+    --amber: #E8A23D;
+    --red: #D2574A;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+  body { padding-bottom: 40px; }
+  .tabular { font-variant-numeric: tabular-nums; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 20px 16px 100px; }
+  button { font-family: inherit; cursor: pointer; }
+  button:active { opacity: 0.7; }
+  input { font-family: inherit; }
+
+  header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; }
+  .eyebrow { font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .gear-btn { background: var(--card); border: 1px solid var(--line); color: var(--muted); border-radius: 10px; padding: 8px 10px; font-size: 15px; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+
+  .hero { padding: 18px; margin-bottom: 12px; }
+  .hero-label { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+  .hero-amount { font-size: 30px; font-weight: 700; }
+  .hero-amount.over { color: var(--red); }
+  .hero-amount.under { color: var(--teal); }
+  .hero-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .hero-bar-track { height: 8px; background: var(--bg); border-radius: 6px; margin-top: 12px; overflow: hidden; }
+  .hero-bar-fill { height: 100%; border-radius: 6px; }
+
+  .mini-grid { display: flex; gap: 10px; margin-bottom: 16px; }
+  .mini-card { flex: 1; padding: 12px; }
+  .mini-label { font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+  .mini-amount { font-size: 17px; font-weight: 700; }
+
+  .month-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .month-nav-btn { background: var(--card); border: 1px solid var(--line); color: var(--text); border-radius: 8px; width: 32px; height: 32px; font-size: 15px; }
+  .month-label { font-size: 15px; font-weight: 700; text-transform: capitalize; }
+
+  .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+  .section-title { font-size: 14px; font-weight: 600; color: #B7BFCC; }
+  .btn-group { display: flex; gap: 8px; flex-shrink: 0; }
+  .add-btn { display: flex; align-items: center; gap: 6px; background: var(--teal); color: #0D1512; border: none; border-radius: 10px; padding: 7px 12px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .add-btn.secondary { background: transparent; border: 1px solid var(--amber); color: var(--amber); }
+
+  .taksit-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+  .taksit-row { display: flex; align-items: center; gap: 10px; padding: 12px; }
+  .taksit-info { flex: 1; min-width: 0; }
+  .taksit-name { font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .taksit-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .taksit-right { text-align: right; flex-shrink: 0; }
+  .taksit-remaining { font-size: 14px; font-weight: 700; color: var(--amber); }
+  .taksit-remaining-lbl { font-size: 10px; color: var(--muted2); }
+  .taksit-del { background: transparent; border: none; color: var(--red); font-size: 15px; padding: 4px 6px; flex-shrink: 0; }
+  .badge { display: inline-block; font-size: 10px; font-weight: 700; color: var(--amber); background: #E8A23D1A; border: 1px solid #E8A23D44; border-radius: 5px; padding: 1px 5px; margin-left: 6px; vertical-align: middle; }
+
+  .day-list { display: flex; flex-direction: column; gap: 6px; }
+  .day-row { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); }
+  .day-row.future { opacity: 0.45; }
+  .day-num { width: 38px; flex-shrink: 0; text-align: center; }
+  .day-num .n { font-size: 15px; font-weight: 700; display: block; }
+  .day-num .w { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .day-mid { flex: 1; min-width: 0; }
+  .day-bar-track { height: 6px; background: var(--bg); border-radius: 4px; overflow: hidden; margin-bottom: 4px; }
+  .day-bar-fill { height: 100%; border-radius: 4px; }
+  .day-spent { font-size: 12px; color: var(--muted); }
+  .day-fark { text-align: right; flex-shrink: 0; min-width: 76px; }
+  .day-fark .amt { font-size: 13px; font-weight: 700; }
+  .day-fark .amt.over { color: var(--red); }
+  .day-fark .amt.under { color: var(--teal); }
+  .day-fark .lbl { font-size: 10px; color: var(--muted2); }
+  .today-marker { border-color: var(--amber) !important; }
+
+  .empty-note { font-size: 13px; color: var(--muted2); padding: 20px; text-align: center; }
+
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: none; align-items: flex-end; z-index: 50; }
+  .overlay.open { display: flex; }
+  .sheet { width: 100%; max-width: 480px; margin: 0 auto; background: var(--card); border-radius: 20px 20px 0 0; padding: 20px; max-height: 88vh; overflow-y: auto; }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .sheet-title { font-size: 17px; font-weight: 700; }
+  .close-btn { background: transparent; border: none; color: var(--muted); font-size: 22px; line-height: 1; }
+  .field { margin-bottom: 14px; }
+  .field-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; display: block; font-weight: 600; }
+  .field input { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; color: var(--text); font-size: 15px; outline: none; }
+  .field-error { color: var(--red); font-size: 12px; margin-top: 4px; }
+  .field-hint { color: var(--muted2); font-size: 12px; margin-top: 4px; }
+  .two-col { display: flex; gap: 10px; }
+  .two-col .field { flex: 1; }
+  .submit-btn { width: 100%; background: var(--teal); color: #0D1512; border: none; border-radius: 12px; padding: 13px; font-size: 15px; font-weight: 700; margin-top: 4px; }
+  .exp-list { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; max-height: 160px; overflow-y: auto; }
+  .exp-row { display: flex; align-items: center; gap: 8px; padding: 8px; background: var(--bg); border-radius: 8px; }
+  .exp-note { flex: 1; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .exp-amount { font-size: 13px; font-weight: 600; }
+  .exp-del { background: transparent; border: none; color: var(--red); font-size: 14px; padding: 2px 6px; }
+
+  .toast { position: fixed; bottom: 16px; left: 16px; right: 16px; max-width: 448px; margin: 0 auto; background: #3A2A2A; color: #F0B4B0; padding: 12px; border-radius: 10px; font-size: 13px; display: none; }
+  .toast.show { display: block; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="eyebrow">Kredi Kartı Harcama Limiti</div>
+      </div>
+      <button class="gear-btn" onclick="openSettings()">⚙️</button>
+    </header>
+
+    <div class="card hero" id="cumulativeCard">
+      <div class="hero-label" id="cumLabel">Bugüne Kadar Kümülatif Durum</div>
+      <div class="hero-amount tabular" id="cumAmount">₺0,00</div>
+      <div class="hero-sub" id="cumSub"></div>
+      <div class="hero-bar-track"><div class="hero-bar-fill" id="cumBarFill" style="width:0%;"></div></div>
+    </div>
+
+    <div class="mini-grid">
+      <div class="card mini-card">
+        <div class="mini-label">Günlük Limit</div>
+        <div class="mini-amount tabular" id="dailyLimitAmount">₺0,00</div>
+      </div>
+      <div class="card mini-card">
+        <div class="mini-label">Aylık Limit</div>
+        <div class="mini-amount tabular" id="monthlyLimitAmount">₺0,00</div>
+      </div>
+    </div>
+
+    <div class="month-nav">
+      <button class="month-nav-btn" onclick="changeMonth(-1)">‹</button>
+      <div class="month-label" id="monthLabel"></div>
+      <button class="month-nav-btn" onclick="changeMonth(1)">›</button>
+    </div>
+
+    <div class="section-head">
+      <span class="section-title">Günlük Harcamalar</span>
+      <div class="btn-group">
+        <button class="add-btn secondary" onclick="openInstallment()">＋ Taksitli</button>
+        <button class="add-btn" onclick="openAdd()">＋ Harcama</button>
+      </div>
+    </div>
+
+    <div class="day-list" id="dayList"></div>
+
+    <div class="section-head" style="margin-top:20px;" id="taksitSectionHead">
+      <span class="section-title">Taksitli Alışverişler</span>
+    </div>
+    <div class="taksit-list" id="taksitList"></div>
+  </div>
+
+  <div class="overlay" id="addOverlay" onclick="if(event.target===this) closeAdd()">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="sheet-head">
+        <span class="sheet-title">Harcama Ekle</span>
+        <button class="close-btn" onclick="closeAdd()">✕</button>
+      </div>
+
+      <div class="two-col">
+        <div class="field">
+          <label class="field-label">Tarih</label>
+          <input id="e_date" type="date">
+        </div>
+        <div class="field">
+          <label class="field-label">Tutar (₺)</label>
+          <input id="e_amount" type="number" inputmode="decimal" placeholder="0">
+          <div class="field-error" id="err_amount" style="display:none;">Geçerli tutar gir</div>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label">Açıklama (opsiyonel)</label>
+        <input id="e_note" type="text" placeholder="Örn: Market alışverişi">
+      </div>
+      <button class="submit-btn" onclick="submitExpense()">Ekle</button>
+
+      <div class="field" style="margin-top:18px;">
+        <label class="field-label" id="selDateExpTitle">Seçilen Güne Ait Harcamalar</label>
+        <div class="exp-list" id="selDateExpList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="installmentOverlay" onclick="if(event.target===this) closeInstallment()">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="sheet-head">
+        <span class="sheet-title">Taksitli Alışveriş Ekle</span>
+        <button class="close-btn" onclick="closeInstallment()">✕</button>
+      </div>
+
+      <div class="field">
+        <label class="field-label">Alışveriş Adı</label>
+        <input id="i_name" type="text" placeholder="Örn: Telefon alışverişi">
+        <div class="field-error" id="err_i_name" style="display:none;">Ad gerekli</div>
+      </div>
+
+      <div class="two-col">
+        <div class="field">
+          <label class="field-label">Toplam Tutar (₺)</label>
+          <input id="i_amount" type="number" inputmode="decimal" placeholder="0">
+          <div class="field-error" id="err_i_amount" style="display:none;">Geçerli tutar gir</div>
+        </div>
+        <div class="field">
+          <label class="field-label">Taksit Sayısı</label>
+          <input id="i_count" type="number" inputmode="numeric" placeholder="0">
+          <div class="field-error" id="err_i_count" style="display:none;">Geçerli sayı gir</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">İlk Taksit Tarihi</label>
+        <input id="i_start" type="date">
+      </div>
+
+      <div class="field-hint" id="i_preview" style="margin-bottom:14px;"></div>
+
+      <button class="submit-btn" onclick="submitInstallment()">Alışverişi Ekle</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="settingsOverlay" onclick="if(event.target===this) closeSettings()">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="sheet-head">
+        <span class="sheet-title">Limit Ayarları</span>
+        <button class="close-btn" onclick="closeSettings()">✕</button>
+      </div>
+      <div class="field">
+        <label class="field-label">Aylık Harcama Limiti (₺)</label>
+        <input id="s_monthlyLimit" type="number" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label class="field-label">Bölünecek Gün Sayısı</label>
+        <input id="s_periodDays" type="number" inputmode="numeric">
+        <div class="field-hint">Günlük limit = Aylık limit / bu sayı. Varsayılan: 31.</div>
+      </div>
+      <button class="submit-btn" onclick="saveSettings()">Kaydet</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = "kk_harcama_data_v1";
+const DAY_NAMES = ["Paz","Pzt","Sal","Çar","Per","Cum","Cmt"];
+const MONTH_NAMES = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+
+let data = { monthlyLimit: 40000, periodDays: 31, expenses: [] };
+let viewYear, viewMonth;
+let addModalDate = null;
+
+function todayISO() { return new Date().toISOString().slice(0,10); }
+function genId() { return Math.random().toString(36).slice(2) + Date.now().toString(36); }
+function addMonths(dateStr, n) {
+  const d = new Date(dateStr + "T00:00:00");
+  const day = d.getDate();
+  d.setDate(1);
+  d.setMonth(d.getMonth() + n);
+  const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(day, lastDay));
+  return d.toISOString().slice(0, 10);
+}
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      data.monthlyLimit = parsed.monthlyLimit ?? 40000;
+      data.periodDays = parsed.periodDays ?? 31;
+      data.expenses = parsed.expenses ?? [];
+    }
+  } catch (e) { /* start fresh */ }
+}
+function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch (e) {
+    showToast("Kaydedilemedi. Tarayıcı depolama alanı dolu olabilir.");
+  }
+}
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 3500);
+}
+function currency(n) {
+  return new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 2 }).format(n || 0);
+}
+function dailyLimit() {
+  return data.monthlyLimit / (data.periodDays || 31);
+}
+
+function changeMonth(delta) {
+  viewMonth += delta;
+  if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+  if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+  render();
+}
+
+function openSettings() {
+  document.getElementById("s_monthlyLimit").value = data.monthlyLimit;
+  document.getElementById("s_periodDays").value = data.periodDays;
+  document.getElementById("settingsOverlay").classList.add("open");
+}
+function closeSettings() { document.getElementById("settingsOverlay").classList.remove("open"); }
+function saveSettings() {
+  const ml = Number(document.getElementById("s_monthlyLimit").value);
+  const pd = Number(document.getElementById("s_periodDays").value);
+  if (!(ml > 0) || !(pd > 0)) { showToast("Geçerli değerler gir."); return; }
+  data.monthlyLimit = ml;
+  data.periodDays = pd;
+  saveData();
+  closeSettings();
+  render();
+}
+
+function openInstallment() {
+  document.getElementById("i_name").value = "";
+  document.getElementById("i_amount").value = "";
+  document.getElementById("i_count").value = "";
+  document.getElementById("i_start").value = todayISO();
+  ["err_i_name","err_i_amount","err_i_count"].forEach(id => document.getElementById(id).style.display = "none");
+  updateInstallmentPreview();
+  document.getElementById("installmentOverlay").classList.add("open");
+}
+function closeInstallment() { document.getElementById("installmentOverlay").classList.remove("open"); }
+
+function updateInstallmentPreview() {
+  const amount = Number(document.getElementById("i_amount").value);
+  const count = Number(document.getElementById("i_count").value);
+  const el = document.getElementById("i_preview");
+  if (amount > 0 && count > 0) {
+    el.textContent = `Aylık taksit tutarı: ${currency(amount / count)}  ·  ${count} ay boyunca ilgili ayın limitinden düşülür.`;
+  } else {
+    el.textContent = "";
+  }
+}
+
+function submitInstallment() {
+  const name = document.getElementById("i_name").value.trim();
+  const amount = Number(document.getElementById("i_amount").value);
+  const count = Number(document.getElementById("i_count").value);
+  const start = document.getElementById("i_start").value;
+
+  let ok = true;
+  document.getElementById("err_i_name").style.display = name ? "none" : (ok = false, "block");
+  document.getElementById("err_i_amount").style.display = amount > 0 ? "none" : (ok = false, "block");
+  document.getElementById("err_i_count").style.display = count > 0 ? "none" : (ok = false, "block");
+  if (!start) ok = false;
+  if (!ok) return;
+
+  const perInstallment = Math.round((amount / count) * 100) / 100;
+  const groupId = genId();
+  for (let i = 0; i < count; i++) {
+    data.expenses.push({
+      id: genId(),
+      date: addMonths(start, i),
+      amount: perInstallment,
+      note: name,
+      groupId,
+      installmentNo: i + 1,
+      installmentTotal: count,
+    });
+  }
+  saveData();
+  closeInstallment();
+  const d = new Date(start + "T00:00:00");
+  viewYear = d.getFullYear();
+  viewMonth = d.getMonth();
+  render();
+}
+
+function deleteInstallmentGroup(groupId, name) {
+  if (!confirm(`"${name}" için tüm taksitleri (geçmiş ve gelecek) silmek istediğine emin misin?`)) return;
+  data.expenses = data.expenses.filter(x => x.groupId !== groupId);
+  saveData();
+  render();
+}
+
+document.addEventListener("input", (e) => {
+  if (e.target.id === "i_amount" || e.target.id === "i_count") updateInstallmentPreview();
+});
+
+function openAdd(dateStr) {
+  addModalDate = dateStr || todayISO();
+  document.getElementById("e_date").value = addModalDate;
+  document.getElementById("e_amount").value = "";
+  document.getElementById("e_note").value = "";
+  document.getElementById("err_amount").style.display = "none";
+  renderSelDateExpenses();
+  document.getElementById("addOverlay").classList.add("open");
+}
+function closeAdd() { document.getElementById("addOverlay").classList.remove("open"); render(); }
+
+document.addEventListener("input", (e) => {
+  if (e.target.id === "e_date") {
+    addModalDate = e.target.value;
+    renderSelDateExpenses();
+  }
+});
+
+function renderSelDateExpenses() {
+  const d = document.getElementById("e_date").value || addModalDate;
+  const list = data.expenses.filter(x => x.date === d).sort((a,b) => b.id.localeCompare(a.id));
+  const title = document.getElementById("selDateExpTitle");
+  const dObj = new Date(d + "T00:00:00");
+  title.textContent = `${dObj.toLocaleDateString("tr-TR", { day: "2-digit", month: "long" })} Harcamaları`;
+  const el = document.getElementById("selDateExpList");
+  el.innerHTML = "";
+  if (list.length === 0) {
+    el.innerHTML = `<div class="empty-note" style="padding:10px;">Bu güne ait harcama yok.</div>`;
+    return;
+  }
+  list.forEach(x => {
+    const row = document.createElement("div");
+    row.className = "exp-row";
+    const badge = x.groupId ? `<span class="badge">${x.installmentNo}/${x.installmentTotal} taksit</span>` : "";
+    row.innerHTML = `
+      <span class="exp-note">${escapeHtml(x.note || "Harcama")}${badge}</span>
+      <span class="exp-amount tabular">${currency(x.amount)}</span>
+      <button class="exp-del" onclick="deleteExpense('${x.id}')">🗑</button>
+    `;
+    el.appendChild(row);
+  });
+}
+
+function submitExpense() {
+  const date = document.getElementById("e_date").value;
+  const amount = Number(document.getElementById("e_amount").value);
+  const note = document.getElementById("e_note").value.trim();
+  if (!(amount > 0) || !date) {
+    document.getElementById("err_amount").style.display = "block";
+    return;
+  }
+  data.expenses.push({ id: genId(), date, amount, note });
+  saveData();
+  document.getElementById("e_amount").value = "";
+  document.getElementById("e_note").value = "";
+  renderSelDateExpenses();
+  const d = new Date(date + "T00:00:00");
+  viewYear = d.getFullYear();
+  viewMonth = d.getMonth();
+}
+
+function deleteExpense(id) {
+  data.expenses = data.expenses.filter(x => x.id !== id);
+  saveData();
+  renderSelDateExpenses();
+}
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function render() {
+  document.getElementById("dailyLimitAmount").textContent = currency(dailyLimit());
+  document.getElementById("monthlyLimitAmount").textContent = currency(data.monthlyLimit);
+  document.getElementById("monthLabel").textContent = `${MONTH_NAMES[viewMonth]} ${viewYear}`;
+
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const today = new Date();
+  const isCurrentMonth = today.getFullYear() === viewYear && today.getMonth() === viewMonth;
+  const todayDate = today.getDate();
+  const lastRelevantDay = isCurrentMonth ? todayDate : daysInMonth;
+
+  const dLimit = dailyLimit();
+  let cumSpent = 0;
+  let cumAllowed = 0;
+  const dayList = document.getElementById("dayList");
+  dayList.innerHTML = "";
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${viewYear}-${String(viewMonth+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+    const dayExpenses = data.expenses.filter(x => x.date === dateStr);
+    const spent = dayExpenses.reduce((s,x) => s + x.amount, 0);
+    const hasInstallment = dayExpenses.some(x => x.groupId);
+    const isFuture = isCurrentMonth ? day > todayDate : (viewYear > today.getFullYear() || (viewYear === today.getFullYear() && viewMonth > today.getMonth()));
+    const isToday = isCurrentMonth && day === todayDate;
+
+    if (day <= lastRelevantDay) {
+      cumSpent += spent;
+      cumAllowed += dLimit;
+    }
+
+    const dailyFark = spent - dLimit;
+    const ratio = Math.min(spent / dLimit, 1.4);
+    const dObj = new Date(dateStr + "T00:00:00");
+    const wName = DAY_NAMES[dObj.getDay()];
+
+    const row = document.createElement("div");
+    row.className = "day-row" + (isFuture ? " future" : "") + (isToday ? " today-marker" : "");
+    const barColor = spent > dLimit ? "var(--red)" : "var(--teal)";
+    row.innerHTML = `
+      <div class="day-num"><span class="n">${day}</span><span class="w">${wName}</span></div>
+      <div class="day-mid">
+        <div class="day-bar-track"><div class="day-bar-fill" style="width:${Math.min(ratio*100,100)}%; background:${barColor};"></div></div>
+        <div class="day-spent tabular">${currency(spent)} / ${currency(dLimit)}${hasInstallment ? '<span class="badge">taksit var</span>' : ""}</div>
+      </div>
+      <div class="day-fark">
+        <div class="amt ${dailyFark > 0 ? "over" : "under"} tabular">${dailyFark > 0 ? "+" : ""}${currency(dailyFark)}</div>
+        <div class="lbl">${dailyFark > 0 ? "aşım" : "tasarruf"}</div>
+      </div>
+    `;
+    row.onclick = () => openAdd(dateStr);
+    dayList.appendChild(row);
+  }
+
+  const cumDiff = cumSpent - cumAllowed;
+  const cumLabelEl = document.getElementById("cumLabel");
+  const cumAmountEl = document.getElementById("cumAmount");
+  const cumSubEl = document.getElementById("cumSub");
+  const cumBarFill = document.getElementById("cumBarFill");
+
+  if (isCurrentMonth) {
+    cumLabelEl.textContent = `Bugüne Kadar Kümülatif Durum (${todayDate}. gün)`;
+  } else {
+    cumLabelEl.textContent = `Ay Sonu İtibariyle Kümülatif Durum`;
+  }
+  cumAmountEl.textContent = (cumDiff > 0 ? "+" : "") + currency(cumDiff);
+  cumAmountEl.className = "hero-amount tabular " + (cumDiff > 0 ? "over" : "under");
+  cumSubEl.textContent = `Harcanan: ${currency(cumSpent)}  ·  İzin verilen: ${currency(cumAllowed)}  ·  ${cumDiff > 0 ? "limiti aştın" : "limit içindesin"}`;
+  const barPct = cumAllowed > 0 ? Math.min((cumSpent / cumAllowed) * 100, 100) : 0;
+  cumBarFill.style.width = barPct + "%";
+  cumBarFill.style.background = cumDiff > 0 ? "var(--red)" : "var(--teal)";
+
+  renderTaksitList();
+}
+
+function renderTaksitList() {
+  const groups = {};
+  data.expenses.forEach(x => {
+    if (!x.groupId) return;
+    if (!groups[x.groupId]) groups[x.groupId] = { name: x.note, perInstallment: x.amount, total: x.installmentTotal, items: [] };
+    groups[x.groupId].items.push(x);
+  });
+
+  const todayStr = todayISO();
+  const listEl = document.getElementById("taksitList");
+  const headEl = document.getElementById("taksitSectionHead");
+  const groupIds = Object.keys(groups);
+
+  if (groupIds.length === 0) {
+    headEl.style.display = "none";
+    listEl.innerHTML = "";
+    return;
+  }
+  headEl.style.display = "flex";
+  listEl.innerHTML = "";
+
+  groupIds.forEach(gid => {
+    const g = groups[gid];
+    g.items.sort((a, b) => a.date.localeCompare(b.date));
+    const remainingItems = g.items.filter(x => x.date >= todayStr);
+    const paidCount = g.items.length - remainingItems.length;
+    const remainingTotal = remainingItems.reduce((s, x) => s + x.amount, 0);
+    const nextItem = remainingItems[0];
+
+    const row = document.createElement("div");
+    row.className = "card taksit-row";
+    row.innerHTML = `
+      <div class="taksit-info">
+        <div class="taksit-name">${escapeHtml(g.name)}</div>
+        <div class="taksit-sub">${paidCount}/${g.total} taksit geçti · aylık ${currency(g.perInstallment)}${nextItem ? ` · sıradaki ${formatDateTR(nextItem.date)}` : ""}</div>
+      </div>
+      <div class="taksit-right">
+        <div class="taksit-remaining tabular">${currency(remainingTotal)}</div>
+        <div class="taksit-remaining-lbl">kalan taksit tutarı</div>
+      </div>
+      <button class="taksit-del" onclick="deleteInstallmentGroup('${gid}', '${escapeHtml(g.name).replace(/'/g, "\\'")}')">🗑</button>
+    `;
+    listEl.appendChild(row);
+  });
+}
+
+function formatDateTR(iso) {
+  const d = new Date(iso + "T00:00:00");
+  return d.toLocaleDateString("tr-TR", { day: "2-digit", month: "short" });
+}
+
+const now = new Date();
+viewYear = now.getFullYear();
+viewMonth = now.getMonth();
+loadData();
+render();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    const swPath = new URL("sw.js", document.baseURI).href;
+    navigator.serviceWorker.register(swPath).catch(() => {
+      // Service worker registration failed (e.g. running from file://) — app still works normally.
+    });
+  });
+}
+</script>
+</body>
+</html>
